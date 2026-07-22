@@ -5,6 +5,15 @@ import { morningGlow } from "./morning-content";
 
 type Task = { id: string; title: string; note: string; tag: string; done: boolean };
 
+const VAPID_PUBLIC_KEY = "BJepzFEtDjOVeAASf4hxJzqZBfV-lyTknvj7L7SWYXRbieAzY2gOVMpAMzOBtVSWA14TWd3Dj96wtdGJ-dW8BhU";
+
+function urlBase64ToUint8Array(value: string) {
+  const padding = "=".repeat((4 - value.length % 4) % 4);
+  const base64 = (value + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const raw = atob(base64);
+  return Uint8Array.from([...raw].map((char) => char.charCodeAt(0)));
+}
+
 const starterTasks: Task[] = [
   { id: "morning", title: "Morning prayer + affirmation", note: "Start grounded before you touch the content.", tag: "MORNING GLOW", done: false },
   { id: "prompt", title: "Post ChatGPT prompt", note: "TikTok first, then reuse it everywhere.", tag: "CONTENT", done: false },
@@ -39,16 +48,24 @@ export default function Home() {
   const [speaking, setSpeaking] = useState(false);
   const [voiceError, setVoiceError] = useState("");
   const [morningIndex, setMorningIndex] = useState(0);
+  const [storageDate, setStorageDate] = useState("");
+  const [remindersOn, setRemindersOn] = useState(false);
+  const [reminderMessage, setReminderMessage] = useState("");
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
+    const todayKey = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: "America/Indiana/Indianapolis" }).format(new Date());
+    setStorageDate(todayKey);
+    setRemindersOn(Notification.permission === "granted" && localStorage.getItem("glam-reminders") === "on");
     const saved = localStorage.getItem("glam-command-center");
     if (saved) {
       try {
         const data = JSON.parse(saved);
         if (Array.isArray(data.tasks)) {
-          const savedTasks = data.tasks as Task[];
-          setTasks(savedTasks.some((task) => task.id === "morning") ? savedTasks : [starterTasks[0], ...savedTasks]);
+          let savedTasks = data.tasks as Task[];
+          savedTasks = savedTasks.some((task) => task.id === "morning") ? savedTasks : [starterTasks[0], ...savedTasks];
+          if (data.date !== todayKey) savedTasks = savedTasks.map((task) => ({ ...task, done: false }));
+          setTasks(savedTasks);
         }
         if (typeof data.pins === "number") setPins(data.pins);
       } catch {}
@@ -63,8 +80,8 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    if (loaded) localStorage.setItem("glam-command-center", JSON.stringify({ tasks, pins }));
-  }, [tasks, pins, loaded]);
+    if (loaded) localStorage.setItem("glam-command-center", JSON.stringify({ tasks, pins, date: storageDate }));
+  }, [tasks, pins, storageDate, loaded]);
 
   const completed = tasks.filter((t) => t.done).length;
   const percent = tasks.length ? Math.round((completed / tasks.length) * 100) : 0;
@@ -82,6 +99,38 @@ export default function Home() {
 
   function resetToday() {
     setTasks(starterTasks);
+  }
+
+  async function enableReminders() {
+    setReminderMessage("");
+    try {
+      if (!("Notification" in window) || !("serviceWorker" in navigator)) throw new Error("Notifications are not supported on this device.");
+      const permission = await Notification.requestPermission();
+      if (permission !== "granted") throw new Error("Notifications were not allowed. You can enable them in Chrome settings.");
+      const registration = await navigator.serviceWorker.ready;
+      let subscription = await registration.pushManager.getSubscription();
+      if (!subscription) {
+        subscription = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY) as BufferSource,
+        });
+      }
+      const response = await fetch("/.netlify/functions/subscribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(subscription),
+      });
+      if (!response.ok) throw new Error("The reminder could not be saved yet.");
+      localStorage.setItem("glam-reminders", "on");
+      setRemindersOn(true);
+      setReminderMessage("Daily 8:00 AM reminders are on.");
+      await registration.showNotification("Glam reminders are on ✨", {
+        body: "Your Morning Glow will meet you here at 8:00 AM.",
+        icon: "/glam-app-icon.svg",
+      });
+    } catch (error) {
+      setReminderMessage(error instanceof Error ? error.message : "The reminder could not be enabled.");
+    }
   }
 
   async function speak(text: string) {
@@ -154,6 +203,10 @@ export default function Home() {
             {speaking && <button className="voice-stop" onClick={stopSpeaking}>STOP</button>}
           </div>
           {voiceError && <p className="voice-error" role="alert">{voiceError}</p>}
+          <div className="reminder-control">
+            <button onClick={enableReminders} disabled={remindersOn}>{remindersOn ? "✓ 8 AM REMINDERS ON" : "🔔 ENABLE 8 AM REMINDERS"}</button>
+            {reminderMessage && <span role="status">{reminderMessage}</span>}
+          </div>
         </div>
         <div className="morning-cards">
           <article><small>01 / MORNING PRAYER</small><p>{todayGlow.prayer}</p></article>
