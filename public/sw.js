@@ -1,4 +1,4 @@
-const CACHE = "glam-command-v1";
+const CACHE = "glam-command-v2";
 const CORE = ["/", "/manifest.webmanifest", "/glam-app-icon.svg"];
 
 self.addEventListener("install", (event) => {
@@ -22,4 +22,30 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   event.respondWith(caches.match(event.request).then((cached) => cached || fetch(event.request)));
+});
+
+self.addEventListener("push", (event) => {
+  const data = event.data ? event.data.json() : {};
+  event.waitUntil(self.registration.showNotification(data.title || "Glam Command Center", {
+    body: data.body || "Your daily plan is ready.",
+    icon: "/glam-app-icon.svg",
+    badge: "/glam-app-icon.svg",
+    data: { url: data.url || "/" },
+    tag: "glam-daily-reminder",
+    renotify: true
+  }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = event.notification.data?.url || "/";
+  event.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
+    for (const client of windows) {
+      if ("focus" in client) {
+        client.navigate(target);
+        return client.focus();
+      }
+    }
+    return clients.openWindow(target);
+  }));
 });
