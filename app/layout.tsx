@@ -1,5 +1,6 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import PwaRegister from "./pwa-register";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -12,12 +13,28 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+export const viewport: Viewport = {
+  themeColor: "#071f6b",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
+
 export const metadata: Metadata = {
   title: "Glam's Content & Product Command Center",
   description: "A focused content, product, prayer, and affirmation planner for Glam.",
+  manifest: "/manifest.webmanifest",
+  applicationName: "Glam Command Center",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "Glam Command",
+  },
+  formatDetection: { telephone: false },
   icons: {
-    icon: "/favicon.svg",
-    shortcut: "/favicon.svg",
+    icon: "/glam-app-icon.svg",
+    shortcut: "/glam-app-icon.svg",
+    apple: "/glam-app-icon.svg",
   },
 };
 
@@ -28,9 +45,8 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
+      <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
+        <PwaRegister />
         {children}
       </body>
     </html>
