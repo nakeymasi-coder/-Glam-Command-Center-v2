@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { morningGlow } from "./morning-content";
 
 type Task = { id: string; title: string; note: string; tag: string; done: boolean };
 
@@ -10,18 +11,6 @@ const starterTasks: Task[] = [
   { id: "word", title: "Post Word of the Day", note: "Turn it into a Short, Reel, Snap, and Facebook post.", tag: "CONTENT", done: false },
   { id: "workshop", title: "Promote Saturday's workshop", note: "One clear benefit + one clear call to action.", tag: "SALES", done: false },
   { id: "engage", title: "15-minute community check-in", note: "Reply to comments. Don't disappear into scrolling.", tag: "COMMUNITY", done: false },
-];
-
-const morningPrayers = [
-  "God, thank You for another day and another chance to use the gifts You gave me. Order my steps, quiet the noise, and help me focus on what truly matters. Give me wisdom for my business, peace in my mind, and discipline with my time. Let the work I create today serve the right people and open the right doors. I release the pressure to do everything. Today, I will do my part and trust You with the rest. Amen.",
-  "Lord, lead me through this day with clarity and peace. Protect my energy from distractions and help me finish what You placed in front of me. Bless my ideas, my hands, and the people my work will reach. Remind me that steady progress still counts. Amen.",
-  "God, thank You for the vision inside me. Help me work with purpose instead of pressure. Give me the courage to share, the patience to build, and the wisdom to know when enough is enough. May today's work be fruitful and my spirit remain peaceful. Amen.",
-];
-
-const affirmations = [
-  "I do not have to finish everything today. I focus on the work that moves my business forward, I complete what I start, and I protect my peace.",
-  "My ideas are valuable, my voice deserves to be heard, and consistent action is building the business I prayed for.",
-  "I can be ambitious without exhausting myself. I create with confidence, sell with purpose, and stop when today's work is done.",
 ];
 
 const week = [
@@ -67,7 +56,8 @@ export default function Home() {
     const localDay = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: "America/Indiana/Indianapolis" }).format(new Date());
     const dayIndex = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(localDay);
     setActiveDay(dayIndex < 0 ? 0 : dayIndex);
-    setMorningIndex(new Date().getDate() % morningPrayers.length);
+    const localDate = Number(new Intl.DateTimeFormat("en-US", { day: "numeric", timeZone: "America/Indiana/Indianapolis" }).format(new Date()));
+    setMorningIndex((localDate - 1) % morningGlow.length);
     setDateLabel(new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "America/Indiana/Indianapolis" }).format(new Date()));
     setLoaded(true);
   }, []);
@@ -128,6 +118,7 @@ export default function Home() {
     setSpeaking(false);
   }
 
+  const todayGlow = morningGlow[morningIndex];
   const dailyPlanSpeech = `Here is your plan for today. ${tasks.filter((task) => !task.done).map((task) => task.title).join(". ")}. Remember: one main focus, three daily posts, and no all-day rabbit holes.`;
 
   return (
@@ -159,14 +150,15 @@ export default function Home() {
           <h2>Pray. Affirm. Then move.</h2>
           <p>Before the notifications, the platforms, and everybody else's needs—take two minutes for you.</p>
           <div className="voice-controls">
-            <button className="voice-primary" disabled={speaking} onClick={() => speak(`Good morning, Glam. Let us begin. Morning prayer. ${morningPrayers[morningIndex]} Today's affirmation. ${affirmations[morningIndex]}`)}>{speaking ? "GENERATING YOUR VOICE…" : "▶ PLAY IN MY VOICE"}</button>
+            <button className="voice-primary" disabled={speaking} onClick={() => speak(`Good morning, Glam. Let us begin. Morning prayer. ${todayGlow.prayer} Today's affirmation. ${todayGlow.affirmation} Today's scripture, ${todayGlow.reference}. ${todayGlow.scripture}`)}>{speaking ? "PREPARING MORNING GLOW…" : "▶ PLAY MORNING GLOW"}</button>
             {speaking && <button className="voice-stop" onClick={stopSpeaking}>STOP</button>}
           </div>
           {voiceError && <p className="voice-error" role="alert">{voiceError}</p>}
         </div>
         <div className="morning-cards">
-          <article><small>01 / MORNING PRAYER</small><p>{morningPrayers[morningIndex]}</p></article>
-          <article><small>02 / TODAY'S AFFIRMATION</small><blockquote>“{affirmations[morningIndex]}”</blockquote></article>
+          <article><small>01 / MORNING PRAYER</small><p>{todayGlow.prayer}</p></article>
+          <article><small>02 / TODAY'S AFFIRMATION</small><blockquote>“{todayGlow.affirmation}”</blockquote></article>
+          <article className="scripture-card"><small>03 / TODAY'S SCRIPTURE</small><blockquote>“{todayGlow.scripture}”</blockquote><strong>{todayGlow.reference}</strong></article>
         </div>
       </section>
 
