@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-const VOICE_ID = "cwLUho8EFOMaLGqUrj9t";
+const VOICE_ID = "EXAVITQu4vr4xnSDxMaL";
 
 export async function POST(request: Request) {
   const apiKey = process.env.ELEVENLABS_API_KEY;
