@@ -1,0 +1,252 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
+type Task = { id: string; title: string; note: string; tag: string; done: boolean };
+
+const starterTasks: Task[] = [
+  { id: "morning", title: "Morning prayer + affirmation", note: "Start grounded before you touch the content.", tag: "MORNING GLOW", done: false },
+  { id: "prompt", title: "Post ChatGPT prompt", note: "TikTok first, then reuse it everywhere.", tag: "CONTENT", done: false },
+  { id: "word", title: "Post Word of the Day", note: "Turn it into a Short, Reel, Snap, and Facebook post.", tag: "CONTENT", done: false },
+  { id: "workshop", title: "Promote Saturday's workshop", note: "One clear benefit + one clear call to action.", tag: "SALES", done: false },
+  { id: "engage", title: "15-minute community check-in", note: "Reply to comments. Don't disappear into scrolling.", tag: "COMMUNITY", done: false },
+];
+
+const morningPrayers = [
+  "God, thank You for another day and another chance to use the gifts You gave me. Order my steps, quiet the noise, and help me focus on what truly matters. Give me wisdom for my business, peace in my mind, and discipline with my time. Let the work I create today serve the right people and open the right doors. I release the pressure to do everything. Today, I will do my part and trust You with the rest. Amen.",
+  "Lord, lead me through this day with clarity and peace. Protect my energy from distractions and help me finish what You placed in front of me. Bless my ideas, my hands, and the people my work will reach. Remind me that steady progress still counts. Amen.",
+  "God, thank You for the vision inside me. Help me work with purpose instead of pressure. Give me the courage to share, the patience to build, and the wisdom to know when enough is enough. May today's work be fruitful and my spirit remain peaceful. Amen.",
+];
+
+const affirmations = [
+  "I do not have to finish everything today. I focus on the work that moves my business forward, I complete what I start, and I protect my peace.",
+  "My ideas are valuable, my voice deserves to be heard, and consistent action is building the business I prayed for.",
+  "I can be ambitious without exhausting myself. I create with confidence, sell with purpose, and stop when today's work is done.",
+];
+
+const week = [
+  { day: "MON", focus: "Pinterest Batch", time: "2 hours", items: ["Plan 30-day topics", "Create & schedule pins", "Stop when the block ends"] },
+  { day: "TUE", focus: "Product Creation", time: "2.5 hours", items: ["Build OnlyPlus product", "Create $2 PNG set", "Export + name files"] },
+  { day: "WED", focus: "Content Batch", time: "2 hours", items: ["Record prompt videos", "Record Word of the Day", "Create workshop promo"] },
+  { day: "THU", focus: "Product Upgrade", time: "2 hours", items: ["Improve one existing offer", "Make mockups", "Update product copy"] },
+  { day: "FRI", focus: "Schedule & Sell", time: "90 minutes", items: ["Schedule platform posts", "Send workshop reminder", "Review sales links"] },
+  { day: "SAT", focus: "Workshop Day", time: "Priority only", items: ["Final reminder post", "Teach the workshop", "Save questions for content"] },
+  { day: "SUN", focus: "Reset, Don't Grind", time: "45 minutes", items: ["Check what got finished", "Choose next week's product", "Rest without guilt"] },
+];
+
+const products = [
+  { name: "OnlyPlus", step: "Define the offer", status: "BUILD NEXT" },
+  { name: "$2 PNG Collection", step: "Choose one tight theme", status: "QUEUE" },
+  { name: "Existing Product Upgrade", step: "Pick your strongest seller", status: "QUEUE" },
+];
+
+export default function Home() {
+  const [tasks, setTasks] = useState<Task[]>(starterTasks);
+  const [loaded, setLoaded] = useState(false);
+  const [activeDay, setActiveDay] = useState(0);
+  const [newTask, setNewTask] = useState("");
+  const [pins, setPins] = useState(0);
+  const [dateLabel, setDateLabel] = useState("Today's Plan");
+  const [speaking, setSpeaking] = useState(false);
+  const [voiceError, setVoiceError] = useState("");
+  const [morningIndex, setMorningIndex] = useState(0);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    const saved = localStorage.getItem("glam-command-center");
+    if (saved) {
+      try {
+        const data = JSON.parse(saved);
+        if (Array.isArray(data.tasks)) {
+          const savedTasks = data.tasks as Task[];
+          setTasks(savedTasks.some((task) => task.id === "morning") ? savedTasks : [starterTasks[0], ...savedTasks]);
+        }
+        if (typeof data.pins === "number") setPins(data.pins);
+      } catch {}
+    }
+    const localDay = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: "America/Indiana/Indianapolis" }).format(new Date());
+    const dayIndex = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(localDay);
+    setActiveDay(dayIndex < 0 ? 0 : dayIndex);
+    setMorningIndex(new Date().getDate() % morningPrayers.length);
+    setDateLabel(new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "America/Indiana/Indianapolis" }).format(new Date()));
+    setLoaded(true);
+  }, []);
+
+  useEffect(() => {
+    if (loaded) localStorage.setItem("glam-command-center", JSON.stringify({ tasks, pins }));
+  }, [tasks, pins, loaded]);
+
+  const completed = tasks.filter((t) => t.done).length;
+  const percent = tasks.length ? Math.round((completed / tasks.length) * 100) : 0;
+  const remaining = tasks.filter((t) => !t.done).length;
+  function toggle(id: string) {
+    setTasks(tasks.map((task) => task.id === id ? { ...task, done: !task.done } : task));
+  }
+
+  function addTask(e: React.FormEvent) {
+    e.preventDefault();
+    if (!newTask.trim()) return;
+    setTasks([...tasks, { id: crypto.randomUUID(), title: newTask.trim(), note: "Your custom priority.", tag: "CUSTOM", done: false }]);
+    setNewTask("");
+  }
+
+  function resetToday() {
+    setTasks(starterTasks);
+  }
+
+  async function speak(text: string) {
+    stopSpeaking();
+    setVoiceError("");
+    setSpeaking(true);
+    try {
+      const response = await fetch("/api/speech", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text }),
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({})) as { error?: string };
+        throw new Error(data.error || "Your voice could not be played.");
+      }
+      const url = URL.createObjectURL(await response.blob());
+      const audio = new Audio(url);
+      audioRef.current = audio;
+      audio.onended = () => { URL.revokeObjectURL(url); setSpeaking(false); audioRef.current = null; };
+      audio.onerror = () => { URL.revokeObjectURL(url); setVoiceError("The audio could not be played."); setSpeaking(false); audioRef.current = null; };
+      await audio.play();
+    } catch (error) {
+      setVoiceError(error instanceof Error ? error.message : "Your voice could not be played.");
+      setSpeaking(false);
+    }
+  }
+
+  function stopSpeaking() {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
+    }
+    setSpeaking(false);
+  }
+
+  const dailyPlanSpeech = `Here is your plan for today. ${tasks.filter((task) => !task.done).map((task) => task.title).join(". ")}. Remember: one main focus, three daily posts, and no all-day rabbit holes.`;
+
+  return (
+    <main>
+      <header className="topbar">
+        <a className="brand" href="#top" aria-label="Glam Command Center home">
+          <span className="brand-mark">G</span>
+          <span>GLAM <em>COMMAND CENTER</em></span>
+        </a>
+        <nav aria-label="Page navigation">
+          <a href="#today">Today</a><a href="#week">Week</a><a href="#products">Products</a>
+        </nav>
+        <a className="shop-link" href="https://glamhustlehub.com" target="_blank" rel="noreferrer">SHOP GLAM HUSTLE HUB ↗</a>
+      </header>
+
+      <section className="hero" id="top">
+        <div className="eyebrow"><span /> YOUR TIME HAS A JOB NOW</div>
+        <h1>FOCUS ON <span>WHAT MOVES</span><br />THE BUSINESS.</h1>
+        <p>You don't need to do everything today. You need to finish the right things—and then be done.</p>
+        <div className="hero-actions">
+          <a className="primary" href="#today">START TODAY'S PLAN</a>
+          <div className="rule"><strong>THE RULE</strong><span>One main focus. Three daily posts. No all-day rabbit holes.</span></div>
+        </div>
+      </section>
+
+      <section className="morning-glow" id="morning">
+        <div className="morning-intro">
+          <span className="kicker">MORNING GLOW</span>
+          <h2>Pray. Affirm. Then move.</h2>
+          <p>Before the notifications, the platforms, and everybody else's needs—take two minutes for you.</p>
+          <div className="voice-controls">
+            <button className="voice-primary" disabled={speaking} onClick={() => speak(`Good morning, Glam. Let us begin. Morning prayer. ${morningPrayers[morningIndex]} Today's affirmation. ${affirmations[morningIndex]}`)}>{speaking ? "GENERATING YOUR VOICE…" : "▶ PLAY IN MY VOICE"}</button>
+            {speaking && <button className="voice-stop" onClick={stopSpeaking}>STOP</button>}
+          </div>
+          {voiceError && <p className="voice-error" role="alert">{voiceError}</p>}
+        </div>
+        <div className="morning-cards">
+          <article><small>01 / MORNING PRAYER</small><p>{morningPrayers[morningIndex]}</p></article>
+          <article><small>02 / TODAY'S AFFIRMATION</small><blockquote>“{affirmations[morningIndex]}”</blockquote></article>
+        </div>
+      </section>
+
+      <section className="dashboard" id="today">
+        <div className="section-heading">
+          <div><span className="kicker">TODAY FIRST</span><h2>{dateLabel}</h2></div>
+          <div className="progress-copy"><strong>{percent}%</strong><span>{remaining === 0 ? "You did that. Clock out." : `${remaining} task${remaining === 1 ? "" : "s"} left—then stop.`}</span><button className="read-plan" onClick={() => speak(dailyPlanSpeech)}>🔊 READ MY PLAN</button></div>
+        </div>
+        <div className="progress-track"><span style={{ width: `${percent}%` }} /></div>
+
+        <div className="today-grid">
+          <div className="task-panel">
+            {tasks.map((task, index) => (
+              <button className={`task ${task.done ? "done" : ""}`} onClick={() => toggle(task.id)} key={task.id}>
+                <span className="number">{String(index + 1).padStart(2, "0")}</span>
+                <span className="task-copy"><small>{task.tag}</small><strong>{task.title}</strong><em>{task.note}</em></span>
+                <span className="check" aria-label={task.done ? "Mark incomplete" : "Mark complete"}>{task.done ? "✓" : ""}</span>
+              </button>
+            ))}
+            <form className="add-task" onSubmit={addTask}>
+              <input value={newTask} onChange={(e) => setNewTask(e.target.value)} placeholder="Add one task—only if it truly matters" aria-label="New task" />
+              <button type="submit">ADD</button>
+            </form>
+            <button className="reset" onClick={resetToday}>RESET TODAY</button>
+          </div>
+
+          <aside className="time-card">
+            <span className="kicker">TIME-BOX IT</span>
+            <h3>Your workday has edges.</h3>
+            <div className="time-row"><strong>45 MIN</strong><span>Create + post today's first two videos</span></div>
+            <div className="time-row"><strong>30 MIN</strong><span>Workshop promo + cross-post</span></div>
+            <div className="time-row"><strong>15 MIN</strong><span>Comments and community</span></div>
+            <div className="time-row gold"><strong>2 HOURS</strong><span>Today's single deep-work focus</span></div>
+            <blockquote>“Done for today” is a business strategy—not laziness.</blockquote>
+          </aside>
+        </div>
+      </section>
+
+      <section className="weekly" id="week">
+        <div className="section-heading light"><div><span className="kicker">YOUR WEEKLY RHYTHM</span><h2>Every good idea does not need today.</h2></div><p>Click a day to see its lane. Stay in that lane.</p></div>
+        <div className="day-tabs" role="tablist">
+          {week.map((item, index) => <button role="tab" aria-selected={activeDay === index} className={activeDay === index ? "active" : ""} onClick={() => setActiveDay(index)} key={item.day}>{item.day}</button>)}
+        </div>
+        <article className="day-plan">
+          <div><span className="plan-number">0{activeDay + 1}</span><span className="kicker">{week[activeDay].day}'S MAIN FOCUS</span><h3>{week[activeDay].focus}</h3><p>{week[activeDay].time} maximum</p></div>
+          <ol>{week[activeDay].items.map((item) => <li key={item}><span>✓</span>{item}</li>)}</ol>
+          <div className="boundary"><strong>BOUNDARY</strong><p>When this block ends, save the idea and move on. Hyper-focus does not get to steal the whole day.</p></div>
+        </article>
+      </section>
+
+      <section className="content-system">
+        <div className="section-heading"><div><span className="kicker">ONE IDEA, FIVE PLATFORMS</span><h2>Create once. Reuse on purpose.</h2></div></div>
+        <div className="flow">
+          <div className="source"><small>CREATE HERE FIRST</small><strong>TIKTOK</strong><span>Prompt + Word of the Day + workshop promo</span></div>
+          <div className="arrow">→</div>
+          <div className="platforms"><span>FACEBOOK</span><span>YOUTUBE SHORTS</span><span>SNAP</span><span>PINTEREST</span></div>
+        </div>
+        <p className="reuse-note">Don't create five separate pieces of content. Change the caption, resize when needed, and keep it moving.</p>
+      </section>
+
+      <section className="pinterest">
+        <div><span className="kicker">30-DAY PINTEREST SPRINT</span><h2>Batch it. Schedule it. Forget it.</h2><p>Your goal is coverage, not thirty days of daily Pinterest stress.</p></div>
+        <div className="pin-counter"><strong>{pins}<small>/30</small></strong><span>PINS READY</span><div className="counter-buttons"><button onClick={() => setPins(Math.max(0, pins - 1))}>−</button><button onClick={() => setPins(Math.min(30, pins + 1))}>+</button></div></div>
+        <div className="batch-steps"><div><b>01</b><strong>PLAN</strong><span>10 topics × 3 pin angles</span></div><div><b>02</b><strong>CREATE</strong><span>Batch in sets of 10</span></div><div><b>03</b><strong>SCHEDULE</strong><span>Load all 30 and walk away</span></div></div>
+      </section>
+
+      <section className="products" id="products">
+        <div className="section-heading"><div><span className="kicker">PRODUCT PIPELINE</span><h2>One product at a time.</h2></div><p>Finish → list → promote → then start the next one.</p></div>
+        <div className="product-grid">
+          {products.map((product, index) => <article key={product.name}><span className="product-index">0{index + 1}</span><small>{product.status}</small><h3>{product.name}</h3><p>{product.step}</p><div className="mini-progress"><span style={{ width: index === 0 ? "28%" : "0%" }} /></div></article>)}
+        </div>
+      </section>
+
+      <section className="workshop">
+        <div><span className="kicker">CURRENT SALES PRIORITY</span><h2>Saturday Workshop</h2><p>Promote it daily without reinventing the post.</p></div>
+        <div className="promo-list"><span><b>1</b> Teach one quick win</span><span><b>2</b> Show what they'll leave with</span><span><b>3</b> Tell them exactly how to join</span></div>
+        <a href="https://glamhustlehub.com" target="_blank" rel="noreferrer">OPEN YOUR WEBSITE ↗</a>
+      </section>
+
+      <footer><div className="brand"><span className="brand-mark">G</span><span>GLAM <em>COMMAND CENTER</em></span></div><p>Protect your focus. Finish the money-moving work. Then go live your damn life.</p><span>glamhustlehub.com</span></footer>
+    </main>
+  );
+}
