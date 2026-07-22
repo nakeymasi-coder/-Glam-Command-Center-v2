@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { morningGlow } from "./morning-content";
 
 type Task = { id: string; title: string; note: string; tag: string; done: boolean };
+type Product = { id: string; name: string; step: string; status: string; notes: string };
 
 const VAPID_PUBLIC_KEY = "BJepzFEtDjOVeAASf4hxJzqZBfV-lyTknvj7L7SWYXRbieAzY2gOVMpAMzOBtVSWA14TWd3Dj96wtdGJ-dW8BhU";
 
@@ -32,11 +33,13 @@ const week = [
   { day: "SUN", focus: "Reset, Don't Grind", time: "45 minutes", items: ["Check what got finished", "Choose next week's product", "Rest without guilt"] },
 ];
 
-const products = [
-  { name: "OnlyPlus", step: "Define the offer", status: "BUILD NEXT" },
-  { name: "$2 PNG Collection", step: "Choose one tight theme", status: "QUEUE" },
-  { name: "Existing Product Upgrade", step: "Pick your strongest seller", status: "QUEUE" },
+const starterProducts: Product[] = [
+  { id: "onlyplus", name: "OnlyPlus", step: "Define the offer", status: "BUILD NEXT", notes: "" },
+  { id: "two-dollar-png", name: "$2 PNG Collection", step: "Choose one tight theme", status: "QUEUE", notes: "" },
+  { id: "product-upgrade", name: "Existing Product Upgrade", step: "Pick your strongest seller", status: "QUEUE", notes: "" },
 ];
+
+const productStatuses = ["BUILD NEXT", "IN PROGRESS", "QUEUE", "READY TO LIST"];
 
 export default function Home() {
   const [tasks, setTasks] = useState<Task[]>(starterTasks);
@@ -44,6 +47,7 @@ export default function Home() {
   const [activeDay, setActiveDay] = useState(0);
   const [newTask, setNewTask] = useState("");
   const [pins, setPins] = useState(0);
+  const [products, setProducts] = useState<Product[]>(starterProducts);
   const [dateLabel, setDateLabel] = useState("Today's Plan");
   const [speaking, setSpeaking] = useState(false);
   const [voiceError, setVoiceError] = useState("");
@@ -68,6 +72,15 @@ export default function Home() {
           setTasks(savedTasks);
         }
         if (typeof data.pins === "number") setPins(data.pins);
+        if (Array.isArray(data.products)) {
+          setProducts(data.products.map((product: Partial<Product>, index: number) => ({
+            id: product.id || `saved-product-${index}`,
+            name: product.name || "",
+            step: product.step || "",
+            status: product.status || "QUEUE",
+            notes: product.notes || "",
+          })));
+        }
       } catch {}
     }
     const localDay = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: "America/Indiana/Indianapolis" }).format(new Date());
@@ -80,8 +93,8 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    if (loaded) localStorage.setItem("glam-command-center", JSON.stringify({ tasks, pins, date: storageDate }));
-  }, [tasks, pins, storageDate, loaded]);
+    if (loaded) localStorage.setItem("glam-command-center", JSON.stringify({ tasks, pins, products, date: storageDate }));
+  }, [tasks, pins, products, storageDate, loaded]);
 
   const completed = tasks.filter((t) => t.done).length;
   const percent = tasks.length ? Math.round((completed / tasks.length) * 100) : 0;
@@ -99,6 +112,28 @@ export default function Home() {
 
   function resetToday() {
     setTasks(starterTasks);
+  }
+
+  function updateProduct(id: string, field: keyof Omit<Product, "id">, value: string) {
+    setProducts((current) => current.map((product) => product.id === id ? { ...product, [field]: value } : product));
+  }
+
+  function addProduct() {
+    setProducts((current) => [...current, {
+      id: crypto.randomUUID(),
+      name: "New Product Idea",
+      step: "",
+      status: "QUEUE",
+      notes: "",
+    }]);
+  }
+
+  function removeProduct(id: string) {
+    setProducts((current) => current.filter((product) => product.id !== id));
+  }
+
+  function productProgress(status: string) {
+    return status === "READY TO LIST" ? "100%" : status === "IN PROGRESS" ? "65%" : status === "BUILD NEXT" ? "28%" : "0%";
   }
 
   async function enableReminders() {
@@ -281,8 +316,35 @@ export default function Home() {
       <section className="products" id="products">
         <div className="section-heading"><div><span className="kicker">PRODUCT PIPELINE</span><h2>One product at a time.</h2></div><p>Finish → list → promote → then start the next one.</p></div>
         <div className="product-grid">
-          {products.map((product, index) => <article key={product.name}><span className="product-index">0{index + 1}</span><small>{product.status}</small><h3>{product.name}</h3><p>{product.step}</p><div className="mini-progress"><span style={{ width: index === 0 ? "28%" : "0%" }} /></div></article>)}
+          {products.map((product, index) => (
+            <article key={product.id}>
+              <span className="product-index">{String(index + 1).padStart(2, "0")}</span>
+              <label className="product-label">
+                STATUS
+                <select value={product.status} onChange={(event) => updateProduct(product.id, "status", event.target.value)}>
+                  {productStatuses.map((status) => <option key={status} value={status}>{status}</option>)}
+                </select>
+              </label>
+              <label className="product-label">
+                PRODUCT NAME
+                <input value={product.name} onChange={(event) => updateProduct(product.id, "name", event.target.value)} placeholder="What are you creating?" />
+              </label>
+              <label className="product-label">
+                NEXT STEP
+                <input value={product.step} onChange={(event) => updateProduct(product.id, "step", event.target.value)} placeholder="What needs to happen next?" />
+              </label>
+              <label className="product-label">
+                IDEAS + UPGRADE NOTES
+                <textarea value={product.notes} onChange={(event) => updateProduct(product.id, "notes", event.target.value)} placeholder="Type your theme ideas, colors, bundle details, upgrades, or anything you don't want to forget…" rows={4} />
+              </label>
+              <div className="product-card-footer">
+                <div className="mini-progress"><span style={{ width: productProgress(product.status) }} /></div>
+                <button className="remove-product" onClick={() => removeProduct(product.id)} aria-label={`Remove ${product.name || "product"}`}>REMOVE</button>
+              </div>
+            </article>
+          ))}
         </div>
+        <button className="add-product" onClick={addProduct}>＋ ADD ANOTHER PRODUCT OR IDEA</button>
       </section>
 
       <section className="workshop">
