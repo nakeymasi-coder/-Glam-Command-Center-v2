@@ -1,0 +1,14 @@
+{
+  "name": "Glam Content & Product Command Center",
+  "short_name": "Glam Command",
+  "description": "Glam's daily content, product, prayer, and affirmation planner.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#05070d",
+  "theme_color": "#071f6b",
+  "orientation": "portrait-primary",
+  "icons": [
+    { "src": "/glam-app-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
