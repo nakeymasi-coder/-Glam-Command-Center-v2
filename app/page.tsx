@@ -300,9 +300,16 @@ export default function Home() {
       <section className="content-system">
         <div className="section-heading"><div><span className="kicker">ONE IDEA, FIVE PLATFORMS</span><h2>Create once. Reuse on purpose.</h2></div></div>
         <div className="flow">
-          <div className="source"><small>CREATE HERE FIRST</small><strong>TIKTOK</strong><span>Prompt + Word of the Day + workshop promo</span></div>
+          <a className="source" href="https://www.tiktok.com/" target="_blank" rel="noreferrer" aria-label="Open TikTok">
+            <small>CREATE HERE FIRST · CLICK TO OPEN ↗</small><strong>TIKTOK</strong><span>Prompt + Word of the Day + workshop promo</span>
+          </a>
           <div className="arrow">→</div>
-          <div className="platforms"><span>FACEBOOK</span><span>YOUTUBE SHORTS</span><span>SNAP</span><span>PINTEREST</span></div>
+          <div className="platforms">
+            <a href="https://www.facebook.com/" target="_blank" rel="noreferrer">FACEBOOK <span>↗</span></a>
+            <a href="https://www.youtube.com/shorts/" target="_blank" rel="noreferrer">YOUTUBE SHORTS <span>↗</span></a>
+            <a href="https://www.snapchat.com/" target="_blank" rel="noreferrer">SNAPCHAT <span>↗</span></a>
+            <a href="https://www.pinterest.com/" target="_blank" rel="noreferrer">PINTEREST <span>↗</span></a>
+          </div>
         </div>
         <p className="reuse-note">Don't create five separate pieces of content. Change the caption, resize when needed, and keep it moving.</p>
       </section>
