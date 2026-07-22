@@ -16,3 +16,5 @@
 @media(max-width:900px){.morning-glow{grid-template-columns:1fr}.morning-cards{grid-template-columns:1fr}}
 @media(max-width:600px){.morning-glow{padding-top:58px;padding-bottom:58px}.morning-cards{grid-template-columns:1fr}.morning-cards article{padding:26px}.read-plan{margin-left:0}}
 .voice-primary:disabled{opacity:.7;cursor:wait}.voice-error{color:#9d1c20!important;font-size:12px;margin-top:12px;font-weight:700}
+
+.reminder-control{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin-top:14px}.reminder-control button{border:1px solid var(--gold);background:transparent;color:var(--blue);padding:12px 15px;font-size:9px;font-weight:900;letter-spacing:.12em;cursor:pointer}.reminder-control button:disabled{background:#edf0f8;color:#526184;cursor:default}.reminder-control span{font-size:11px;color:#526184;line-height:1.4}
