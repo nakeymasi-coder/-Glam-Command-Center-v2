@@ -18,7 +18,7 @@ function urlBase64ToUint8Array(value: string) {
 const starterTasks: Task[] = [
   { id: "morning", title: "Morning prayer + affirmation", note: "Start grounded before you touch the content.", tag: "MORNING GLOW", done: false },
   { id: "prompt", title: "Post ChatGPT prompt", note: "TikTok first, then reuse it everywhere.", tag: "CONTENT", done: false },
-  { id: "word", title: "Post Word of the Day", note: "Turn it into a Short, Reel, Snap, and Facebook post.", tag: "CONTENT", done: false },
+  { id: "word", title: "Post Word of the Day", note: "Turn it into a Short, Reel, Snap, and Pinterest post.", tag: "CONTENT", done: false },
   { id: "workshop", title: "Promote Saturday's workshop", note: "One clear benefit + one clear call to action.", tag: "SALES", done: false },
   { id: "engage", title: "15-minute community check-in", note: "Reply to comments. Don't disappear into scrolling.", tag: "COMMUNITY", done: false },
 ];
@@ -35,11 +35,11 @@ const week = [
 
 const starterProducts: Product[] = [
   { id: "onlyplus", name: "OnlyPlus", step: "Define the offer", status: "BUILD NEXT", notes: "" },
-  { id: "two-dollar-png", name: "$2 PNG Collection", step: "Choose one tight theme", status: "QUEUE", notes: "" },
-  { id: "product-upgrade", name: "Existing Product Upgrade", step: "Pick your strongest seller", status: "QUEUE", notes: "" },
+  { id: "two-dollar-png", name: "$2 PNG Collection", step: "Choose one tight theme", status: "IN QUEUE", notes: "" },
+  { id: "product-upgrade", name: "Existing Product Upgrade", step: "Pick your strongest seller", status: "IN QUEUE", notes: "" },
 ];
 
-const productStatuses = ["BUILD NEXT", "IN PROGRESS", "QUEUE", "READY TO LIST"];
+const productStatuses = ["BUILD NEXT", "IN QUEUE", "WORKING ON", "FINISHED"];
 
 export default function Home() {
   const [tasks, setTasks] = useState<Task[]>(starterTasks);
@@ -77,7 +77,13 @@ export default function Home() {
             id: product.id || `saved-product-${index}`,
             name: product.name || "",
             step: product.step || "",
-            status: product.status || "QUEUE",
+            status: product.status === "QUEUE"
+              ? "IN QUEUE"
+              : product.status === "IN PROGRESS"
+                ? "WORKING ON"
+                : product.status === "READY TO LIST"
+                  ? "FINISHED"
+                  : product.status || "IN QUEUE",
             notes: product.notes || "",
           })));
         }
@@ -103,6 +109,10 @@ export default function Home() {
     setTasks(tasks.map((task) => task.id === id ? { ...task, done: !task.done } : task));
   }
 
+  function removeTask(id: string) {
+    setTasks((current) => current.filter((task) => task.id !== id));
+  }
+
   function addTask(e: React.FormEvent) {
     e.preventDefault();
     if (!newTask.trim()) return;
@@ -123,7 +133,7 @@ export default function Home() {
       id: crypto.randomUUID(),
       name: "New Product Idea",
       step: "",
-      status: "QUEUE",
+      status: "IN QUEUE",
       notes: "",
     }]);
   }
@@ -133,7 +143,7 @@ export default function Home() {
   }
 
   function productProgress(status: string) {
-    return status === "READY TO LIST" ? "100%" : status === "IN PROGRESS" ? "65%" : status === "BUILD NEXT" ? "28%" : "0%";
+    return status === "FINISHED" ? "100%" : status === "WORKING ON" ? "65%" : status === "BUILD NEXT" ? "28%" : "0%";
   }
 
   async function enableReminders() {
@@ -260,11 +270,14 @@ export default function Home() {
         <div className="today-grid">
           <div className="task-panel">
             {tasks.map((task, index) => (
-              <button className={`task ${task.done ? "done" : ""}`} onClick={() => toggle(task.id)} key={task.id}>
-                <span className="number">{String(index + 1).padStart(2, "0")}</span>
-                <span className="task-copy"><small>{task.tag}</small><strong>{task.title}</strong><em>{task.note}</em></span>
-                <span className="check" aria-label={task.done ? "Mark incomplete" : "Mark complete"}>{task.done ? "✓" : ""}</span>
-              </button>
+              <div className={`task ${task.done ? "done" : ""}`} key={task.id}>
+                <button className="task-toggle" onClick={() => toggle(task.id)} aria-label={`${task.done ? "Mark incomplete" : "Mark complete"}: ${task.title}`}>
+                  <span className="number">{String(index + 1).padStart(2, "0")}</span>
+                  <span className="task-copy"><small>{task.tag}</small><strong>{task.title}</strong><em>{task.note}</em></span>
+                  <span className="check" aria-hidden="true">{task.done ? "✓" : ""}</span>
+                </button>
+                <button className="delete-task" onClick={() => removeTask(task.id)} aria-label={`Delete ${task.title}`}>DELETE</button>
+              </div>
             ))}
             <form className="add-task" onSubmit={addTask}>
               <input value={newTask} onChange={(e) => setNewTask(e.target.value)} placeholder="Add one task—only if it truly matters" aria-label="New task" />
@@ -305,7 +318,6 @@ export default function Home() {
           </a>
           <div className="arrow">→</div>
           <div className="platforms">
-            <a href="https://www.facebook.com/" target="_blank" rel="noreferrer">FACEBOOK <span>↗</span></a>
             <a href="https://www.youtube.com/shorts/" target="_blank" rel="noreferrer">YOUTUBE SHORTS <span>↗</span></a>
             <a href="https://www.snapchat.com/" target="_blank" rel="noreferrer">SNAPCHAT <span>↗</span></a>
             <a href="https://www.pinterest.com/" target="_blank" rel="noreferrer">PINTEREST <span>↗</span></a>
