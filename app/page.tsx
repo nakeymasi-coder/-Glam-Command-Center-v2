@@ -6,6 +6,16 @@ import { morningGlow } from "./morning-content";
 type Task = { id: string; title: string; note: string; tag: string; done: boolean };
 type Product = { id: string; name: string; step: string; status: string; notes: string };
 type PinterestDay = { day: number; pins: number; done: boolean };
+type PinterestLesson = {
+  id: string;
+  number: string;
+  title: string;
+  label: string;
+  intro: string;
+  steps: string[];
+  exampleTitle: string;
+  example: string;
+};
 
 const VAPID_PUBLIC_KEY = "BJepzFEtDjOVeAASf4hxJzqZBfV-lyTknvj7L7SWYXRbieAzY2gOVMpAMzOBtVSWA14TWd3Dj96wtdGJ-dW8BhU";
 
@@ -47,12 +57,111 @@ const starterPinterestDays: PinterestDay[] = Array.from({ length: 30 }, (_, inde
   done: false,
 }));
 
+const pinterestLessons: PinterestLesson[] = [
+  {
+    id: "foundation",
+    number: "01",
+    title: "Build the right foundation",
+    label: "START HERE",
+    intro: "Set Pinterest up like a searchable storefront—not another social page you have to babysit.",
+    steps: [
+      "Use a business account so you can access analytics and Pinterest Trends.",
+      "Write a clear profile name and bio that say who you help and what you create.",
+      "Claim your website so Pinterest can connect your content back to your brand.",
+      "Choose three to five core topics you want your account to become known for.",
+    ],
+    exampleTitle: "Simple profile formula",
+    example: "[Brand name] | [main topic]\nHelping [audience] with [specific result] through [content or products].",
+  },
+  {
+    id: "boards",
+    number: "02",
+    title: "Create searchable boards",
+    label: "BOARD SEO",
+    intro: "Your boards tell Pinterest what your content is about. Clear beats cute every damn time.",
+    steps: [
+      "Create one focused board for each core topic instead of one giant everything-board.",
+      "Name boards with phrases people actually search, such as “Affirmations for Women Over 40.”",
+      "Write a natural two-to-three sentence description using related phrases without stuffing keywords.",
+      "Save only closely related Pins to each board so the topic stays clear.",
+    ],
+    exampleTitle: "SEO-friendly board",
+    example: "BOARD: Affirmations for Women Over 40\nDESCRIPTION: Daily confidence affirmations, healing words, and motivational quotes created for women over 40 rebuilding their confidence and joy.",
+  },
+  {
+    id: "design",
+    number: "03",
+    title: "Design Pins people can read",
+    label: "PIN CREATION",
+    intro: "A beautiful Pin still has a job: stop the scroll, communicate one promise, and earn the click.",
+    steps: [
+      "Use a vertical 2:3 layout; 1000 × 1500 pixels is an easy working size.",
+      "Lead with one clear headline that can be read quickly on a phone.",
+      "Use a strong image, clean contrast, and enough breathing room around the text.",
+      "Keep your logo or website subtle and consistent so the Pin still feels branded.",
+      "For video, get to the point quickly and keep the movement easy to follow.",
+    ],
+    exampleTitle: "Strong Pin headline",
+    example: "WEAK: My New Product\nSTRONG: 25 Confidence Affirmations for Women Starting Over",
+  },
+  {
+    id: "search",
+    number: "04",
+    title: "Make every Pin searchable",
+    label: "PINTEREST SEARCH",
+    intro: "Pinterest is a visual search engine. Use plain language that matches what your person would type.",
+    steps: [
+      "Start with one primary search phrase and two or three closely related phrases.",
+      "Place the primary phrase naturally in the Pin title and early in the description.",
+      "Write for a real person: explain what the Pin offers, who it helps, and what they should do next.",
+      "Add accurate alt text describing what is visible for people using screen readers.",
+      "Send the Pin to the most relevant board and link it to the matching page—not a random homepage.",
+    ],
+    exampleTitle: "Search-friendly Pin copy",
+    example: "TITLE: Confidence Affirmations for Women Over 40\nDESCRIPTION: Save these confidence affirmations for women over 40 when you need a reminder that starting over can still be powerful. Tap to get the full affirmation set.",
+  },
+  {
+    id: "publish",
+    number: "05",
+    title: "Publish with a real system",
+    label: "CONSISTENCY",
+    intro: "You do not need to live on Pinterest. You need a repeatable publishing rhythm with fresh, useful Pins.",
+    steps: [
+      "Create original Pins regularly instead of uploading the same design again and again.",
+      "Make several fresh designs or angles that lead to the same useful page or product.",
+      "Batch titles, descriptions, designs, and links before scheduling.",
+      "Use the 30-day calendar below to record what you actually published.",
+      "Check every destination link before posting so people land where the Pin promised.",
+    ],
+    exampleTitle: "One idea, three Pin angles",
+    example: "1. “10 Morning Affirmations for Confidence”\n2. “Start Your Day Feeling More Powerful”\n3. “Save This Confidence Reset for Tomorrow Morning”",
+  },
+  {
+    id: "improve",
+    number: "06",
+    title: "Review what is working",
+    label: "IMPROVE",
+    intro: "Do not judge a Pin by likes alone. Look for the actions that match your actual goal.",
+    steps: [
+      "Review impressions to see whether Pinterest is distributing the Pin.",
+      "Review saves to spot ideas people want to return to later.",
+      "Review outbound clicks when your goal is website traffic or sales.",
+      "Use Pinterest Trends to compare topic interest and find related searches.",
+      "Create more Pins around proven topics, but refresh the design, promise, or angle.",
+    ],
+    exampleTitle: "Your weekly review",
+    example: "KEEP: Topics earning saves or outbound clicks\nTEST: New headlines and creative angles\nSTOP: Repeating Pins with no clear promise or relevant destination",
+  },
+];
+
 export default function Home() {
   const [tasks, setTasks] = useState<Task[]>(starterTasks);
   const [loaded, setLoaded] = useState(false);
   const [activeDay, setActiveDay] = useState(0);
   const [newTask, setNewTask] = useState("");
   const [pinterestDays, setPinterestDays] = useState<PinterestDay[]>(starterPinterestDays);
+  const [activePinterestLesson, setActivePinterestLesson] = useState("foundation");
+  const [completedPinterestLessons, setCompletedPinterestLessons] = useState<string[]>([]);
   const [products, setProducts] = useState<Product[]>(starterProducts);
   const [dateLabel, setDateLabel] = useState("Today's Plan");
   const [speaking, setSpeaking] = useState(false);
@@ -86,6 +195,9 @@ export default function Home() {
         } else if (typeof data.pins === "number" && data.pins > 0) {
           setPinterestDays(starterPinterestDays.map((day, index) => index === 0 ? { ...day, pins: data.pins } : day));
         }
+        if (Array.isArray(data.completedPinterestLessons)) {
+          setCompletedPinterestLessons(data.completedPinterestLessons.filter((id: unknown) => typeof id === "string"));
+        }
         if (Array.isArray(data.products)) {
           setProducts(data.products.map((product: Partial<Product>, index: number) => ({
             id: product.id || `saved-product-${index}`,
@@ -113,8 +225,8 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    if (loaded) localStorage.setItem("glam-command-center", JSON.stringify({ tasks, pinterestDays, products, date: storageDate }));
-  }, [tasks, pinterestDays, products, storageDate, loaded]);
+    if (loaded) localStorage.setItem("glam-command-center", JSON.stringify({ tasks, pinterestDays, completedPinterestLessons, products, date: storageDate }));
+  }, [tasks, pinterestDays, completedPinterestLessons, products, storageDate, loaded]);
 
   const completed = tasks.filter((t) => t.done).length;
   const percent = tasks.length ? Math.round((completed / tasks.length) * 100) : 0;
@@ -170,6 +282,12 @@ export default function Home() {
     setPinterestDays((current) => current.map((day) => day.day === dayNumber
       ? { ...day, done: !day.done }
       : day));
+  }
+
+  function togglePinterestLesson(id: string) {
+    setCompletedPinterestLessons((current) => current.includes(id)
+      ? current.filter((lessonId) => lessonId !== id)
+      : [...current, id]);
   }
 
   async function enableReminders() {
@@ -243,6 +361,8 @@ export default function Home() {
   const totalPinterestPins = pinterestDays.reduce((total, day) => total + day.pins, 0);
   const completedPinterestDays = pinterestDays.filter((day) => day.done).length;
   const nextPinterestDay = pinterestDays.find((day) => !day.done)?.day;
+  const currentPinterestLesson = pinterestLessons.find((lesson) => lesson.id === activePinterestLesson) || pinterestLessons[0];
+  const pinterestCoursePercent = Math.round((completedPinterestLessons.length / pinterestLessons.length) * 100);
 
   return (
     <main>
@@ -356,8 +476,60 @@ export default function Home() {
       </section>
 
       <section className="pinterest">
+        <div className="pinterest-studio-intro">
+          <div>
+            <span className="kicker">PINTEREST GROWTH STUDIO</span>
+            <h2>Learn it. Build it. Pin it.</h2>
+            <p>A practical Pinterest mini-course built right into your Command Center. Complete the lessons, use the examples, then track the work below.</p>
+          </div>
+          <div className="course-progress">
+            <div><strong>{completedPinterestLessons.length}</strong><span>OF {pinterestLessons.length} LESSONS COMPLETE</span></div>
+            <div className="course-progress-track"><span style={{ width: `${pinterestCoursePercent}%` }} /></div>
+            <small>{pinterestCoursePercent}% COMPLETE</small>
+          </div>
+        </div>
+
+        <div className="pinterest-academy">
+          <nav className="lesson-nav" aria-label="Pinterest lessons">
+            {pinterestLessons.map((lesson) => (
+              <button
+                className={`${lesson.id === currentPinterestLesson.id ? "active" : ""} ${completedPinterestLessons.includes(lesson.id) ? "complete" : ""}`}
+                onClick={() => setActivePinterestLesson(lesson.id)}
+                key={lesson.id}
+              >
+                <span>{completedPinterestLessons.includes(lesson.id) ? "✓" : lesson.number}</span>
+                <div><small>{lesson.label}</small><strong>{lesson.title}</strong></div>
+              </button>
+            ))}
+          </nav>
+
+          <article className="lesson-panel" key={currentPinterestLesson.id}>
+            <div className="lesson-copy">
+              <span className="lesson-number">{currentPinterestLesson.number}</span>
+              <small>{currentPinterestLesson.label}</small>
+              <h3>{currentPinterestLesson.title}</h3>
+              <p>{currentPinterestLesson.intro}</p>
+              <ol>
+                {currentPinterestLesson.steps.map((step, index) => <li key={step}><span>{String(index + 1).padStart(2, "0")}</span>{step}</li>)}
+              </ol>
+              <button className={completedPinterestLessons.includes(currentPinterestLesson.id) ? "lesson-done" : ""} onClick={() => togglePinterestLesson(currentPinterestLesson.id)}>
+                {completedPinterestLessons.includes(currentPinterestLesson.id) ? "✓ LESSON COMPLETE" : "MARK LESSON COMPLETE"}
+              </button>
+            </div>
+            <aside className="lesson-example">
+              <span>REAL-WORLD EXAMPLE</span>
+              <h4>{currentPinterestLesson.exampleTitle}</h4>
+              <p>{currentPinterestLesson.example}</p>
+              <div className="official-links">
+                <a href="https://help.pinterest.com/en/business/article/pin-performance-and-distribution" target="_blank" rel="noreferrer">PIN BEST PRACTICES ↗</a>
+                <a href="https://trends.pinterest.com/" target="_blank" rel="noreferrer">PINTEREST TRENDS ↗</a>
+              </div>
+            </aside>
+          </article>
+        </div>
+
         <div className="pinterest-heading">
-          <div><span className="kicker">30-DAY PINTEREST SPRINT</span><h2>Your Pinterest calendar.</h2><p>Track every day, record how many pins you posted, and see exactly where you left off.</p></div>
+          <div><span className="kicker">PUT THE LESSONS TO WORK</span><h2>Your 30-day action calendar.</h2><p>Track every day, record how many pins you posted, and see exactly where you left off.</p></div>
           <div className="pinterest-summary">
             <div><strong>{completedPinterestDays}<small>/30</small></strong><span>DAYS DONE</span></div>
             <div><strong>{totalPinterestPins}</strong><span>TOTAL PINS</span></div>
