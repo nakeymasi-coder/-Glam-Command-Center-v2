@@ -5,6 +5,7 @@ import { morningGlow } from "./morning-content";
 
 type Task = { id: string; title: string; note: string; tag: string; done: boolean };
 type Product = { id: string; name: string; step: string; status: string; notes: string };
+type PinterestDay = { day: number; pins: number; done: boolean };
 
 const VAPID_PUBLIC_KEY = "BJepzFEtDjOVeAASf4hxJzqZBfV-lyTknvj7L7SWYXRbieAzY2gOVMpAMzOBtVSWA14TWd3Dj96wtdGJ-dW8BhU";
 
@@ -40,13 +41,18 @@ const starterProducts: Product[] = [
 ];
 
 const productStatuses = ["BUILD NEXT", "IN QUEUE", "WORKING ON", "FINISHED"];
+const starterPinterestDays: PinterestDay[] = Array.from({ length: 30 }, (_, index) => ({
+  day: index + 1,
+  pins: 0,
+  done: false,
+}));
 
 export default function Home() {
   const [tasks, setTasks] = useState<Task[]>(starterTasks);
   const [loaded, setLoaded] = useState(false);
   const [activeDay, setActiveDay] = useState(0);
   const [newTask, setNewTask] = useState("");
-  const [pins, setPins] = useState(0);
+  const [pinterestDays, setPinterestDays] = useState<PinterestDay[]>(starterPinterestDays);
   const [products, setProducts] = useState<Product[]>(starterProducts);
   const [dateLabel, setDateLabel] = useState("Today's Plan");
   const [speaking, setSpeaking] = useState(false);
@@ -71,7 +77,15 @@ export default function Home() {
           if (data.date !== todayKey) savedTasks = savedTasks.map((task) => ({ ...task, done: false }));
           setTasks(savedTasks);
         }
-        if (typeof data.pins === "number") setPins(data.pins);
+        if (Array.isArray(data.pinterestDays) && data.pinterestDays.length === 30) {
+          setPinterestDays(data.pinterestDays.map((day: Partial<PinterestDay>, index: number) => ({
+            day: index + 1,
+            pins: Math.max(0, Number(day.pins) || 0),
+            done: Boolean(day.done),
+          })));
+        } else if (typeof data.pins === "number" && data.pins > 0) {
+          setPinterestDays(starterPinterestDays.map((day, index) => index === 0 ? { ...day, pins: data.pins } : day));
+        }
         if (Array.isArray(data.products)) {
           setProducts(data.products.map((product: Partial<Product>, index: number) => ({
             id: product.id || `saved-product-${index}`,
@@ -99,8 +113,8 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    if (loaded) localStorage.setItem("glam-command-center", JSON.stringify({ tasks, pins, products, date: storageDate }));
-  }, [tasks, pins, products, storageDate, loaded]);
+    if (loaded) localStorage.setItem("glam-command-center", JSON.stringify({ tasks, pinterestDays, products, date: storageDate }));
+  }, [tasks, pinterestDays, products, storageDate, loaded]);
 
   const completed = tasks.filter((t) => t.done).length;
   const percent = tasks.length ? Math.round((completed / tasks.length) * 100) : 0;
@@ -144,6 +158,18 @@ export default function Home() {
 
   function productProgress(status: string) {
     return status === "FINISHED" ? "100%" : status === "WORKING ON" ? "65%" : status === "BUILD NEXT" ? "28%" : "0%";
+  }
+
+  function changePinterestPins(dayNumber: number, amount: number) {
+    setPinterestDays((current) => current.map((day) => day.day === dayNumber
+      ? { ...day, pins: Math.max(0, day.pins + amount) }
+      : day));
+  }
+
+  function togglePinterestDay(dayNumber: number) {
+    setPinterestDays((current) => current.map((day) => day.day === dayNumber
+      ? { ...day, done: !day.done }
+      : day));
   }
 
   async function enableReminders() {
@@ -214,6 +240,9 @@ export default function Home() {
 
   const todayGlow = morningGlow[morningIndex];
   const dailyPlanSpeech = `Here is your plan for today. ${tasks.filter((task) => !task.done).map((task) => task.title).join(". ")}. Remember: one main focus, three daily posts, and no all-day rabbit holes.`;
+  const totalPinterestPins = pinterestDays.reduce((total, day) => total + day.pins, 0);
+  const completedPinterestDays = pinterestDays.filter((day) => day.done).length;
+  const nextPinterestDay = pinterestDays.find((day) => !day.done)?.day;
 
   return (
     <main>
@@ -327,9 +356,31 @@ export default function Home() {
       </section>
 
       <section className="pinterest">
-        <div><span className="kicker">30-DAY PINTEREST SPRINT</span><h2>Batch it. Schedule it. Forget it.</h2><p>Your goal is coverage, not thirty days of daily Pinterest stress.</p></div>
-        <div className="pin-counter"><strong>{pins}<small>/30</small></strong><span>PINS READY</span><div className="counter-buttons"><button onClick={() => setPins(Math.max(0, pins - 1))}>−</button><button onClick={() => setPins(Math.min(30, pins + 1))}>+</button></div></div>
-        <div className="batch-steps"><div><b>01</b><strong>PLAN</strong><span>10 topics × 3 pin angles</span></div><div><b>02</b><strong>CREATE</strong><span>Batch in sets of 10</span></div><div><b>03</b><strong>SCHEDULE</strong><span>Load all 30 and walk away</span></div></div>
+        <div className="pinterest-heading">
+          <div><span className="kicker">30-DAY PINTEREST SPRINT</span><h2>Your Pinterest calendar.</h2><p>Track every day, record how many pins you posted, and see exactly where you left off.</p></div>
+          <div className="pinterest-summary">
+            <div><strong>{completedPinterestDays}<small>/30</small></strong><span>DAYS DONE</span></div>
+            <div><strong>{totalPinterestPins}</strong><span>TOTAL PINS</span></div>
+            <div><strong>{nextPinterestDay ? `DAY ${nextPinterestDay}` : "DONE"}</strong><span>{nextPinterestDay ? "UP NEXT" : "SPRINT COMPLETE"}</span></div>
+          </div>
+        </div>
+        <div className="pinterest-calendar" aria-label="30-day Pinterest sprint calendar">
+          {pinterestDays.map((day) => (
+            <article className={`pinterest-day ${day.done ? "done" : ""} ${day.day === nextPinterestDay ? "current" : ""}`} key={day.day}>
+              <div className="pinterest-day-top">
+                <span>DAY {String(day.day).padStart(2, "0")}</span>
+                <button onClick={() => togglePinterestDay(day.day)} aria-label={`${day.done ? "Mark unfinished" : "Mark complete"}: Pinterest day ${day.day}`}>
+                  {day.done ? "✓ DONE" : "MARK DONE"}
+                </button>
+              </div>
+              <div className="day-pin-count"><strong>{day.pins}</strong><span>{day.pins === 1 ? "PIN POSTED" : "PINS POSTED"}</span></div>
+              <div className="day-pin-buttons">
+                <button onClick={() => changePinterestPins(day.day, -1)} disabled={day.pins === 0} aria-label={`Remove one pin from day ${day.day}`}>−</button>
+                <button onClick={() => changePinterestPins(day.day, 1)} aria-label={`Add one pin to day ${day.day}`}>＋ ADD PIN</button>
+              </div>
+            </article>
+          ))}
+        </div>
       </section>
 
       <section className="products" id="products">
